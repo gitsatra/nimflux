@@ -1,0 +1,6 @@
+# one prompt per line; nimflux batch prompts.example.txt --fullhd -d posters/
+a lone lighthouse in a storm, cinematic, volumetric light, 35mm, no text
+cyberpunk samurai standing in neon rain, wet asphalt reflections, 85mm, no text
+a crystal geode split open on black velvet, studio light, macro, no text
+a paper boat on a mirror-still lake at dawn, minimalist, soft pastel, no text
+an astronaut resting in a field of wildflowers, golden hour, film grain, no text

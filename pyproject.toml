@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nimflux"
+version = "0.1.0"
+description = "Free FLUX image generation, tuned for quality, finished at true 1920x1080"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["flux", "nvidia", "nim", "text-to-image", "real-esrgan", "full-hd"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Multimedia :: Graphics",
+]
+dependencies = []
+
+[project.optional-dependencies]
+# The Full-HD finish. On Windows use onnxruntime-directml instead of
+# onnxruntime so Real-ESRGAN runs on the GPU (~20 s instead of ~5 min).
+upscale = ["pillow>=10", "numpy>=1.24", "onnxruntime>=1.17"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+nimflux = "nimflux.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/USER/nimflux"
+Issues = "https://github.com/USER/nimflux/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
