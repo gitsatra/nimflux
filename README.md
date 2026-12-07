@@ -50,8 +50,8 @@ nimflux is the missing glue, and it is small on purpose.
 ## Install
 
 ```bash
-pip install git+https://github.com/USER/nimflux      # core: no dependencies at all
-pip install "git+https://github.com/USER/nimflux[upscale]"   # + the Full HD finish
+pip install git+https://github.com/gitsatra/nimflux      # core: no dependencies at all
+pip install "git+https://github.com/gitsatra/nimflux[upscale]"   # + the Full HD finish
 ```
 
 On Windows, for a GPU finish, use `onnxruntime-directml` instead of `onnxruntime`:
