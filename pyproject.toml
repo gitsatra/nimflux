@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["flux", "nvidia", "nim", "text-to-image", "real-esrgan", "full-hd"]
+keywords = ["flux", "nvidia", "nim", "cloudflare", "workers-ai", "text-to-image", "real-esrgan", "full-hd"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Operating System :: OS Independent",

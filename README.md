@@ -2,7 +2,7 @@
 
 **Free text-to-image that actually looks good, finished at true 1920×1080.**
 
-FLUX on NVIDIA's free API, with the settings that were measured to work instead of the defaults that were shipped. One command, no GPU needed for the render, no account beyond a free API key.
+FLUX on NVIDIA's free API — or on Cloudflare Workers AI — with the settings that were measured to work instead of the defaults that were shipped. One command, no GPU needed for the render, no account beyond a free API key. Pick the model by name, and the tool tells you how many more images that model has left today.
 
 ```bash
 nimflux "a lone lighthouse in a storm, cinematic, volumetric light, 35mm" --fullhd
@@ -67,6 +67,18 @@ export NVAPI_KEY=nvapi-...                 # or
 mkdir -p ~/.config/nimflux && echo nvapi-... > ~/.config/nimflux/key
 ```
 
+You only need this second pair if you want the Cloudflare models. In the Cloudflare dashboard, **Workers AI → Use REST API** shows the account ID and lets you create a token with the `Workers AI: Read` permission:
+
+```bash
+export CLOUDFLARE_ACCOUNT_ID=...           # or
+export CLOUDFLARE_API_TOKEN=...            # or
+mkdir -p ~/.config/nimflux
+echo ... > ~/.config/nimflux/cloudflare.account
+echo ... > ~/.config/nimflux/cloudflare.token
+```
+
+Both credentials are read from the environment first, then from `~/.config/nimflux/`, then from `~/.config/img/`. Nothing is ever written into the project folder.
+
 ## Usage
 
 ```bash
@@ -88,10 +100,17 @@ nimflux batch prompts.txt --fullhd -d posters/
 
 # the local web UI
 nimflux serve            # http://127.0.0.1:8010
+
+# what can I use, and how much of it is left today?
+nimflux models
+
+# the sharpest Cloudflare render, still finished at 1920x1080
+nimflux "a red apple on a wooden table" --model cf-klein-9b --fullhd
 ```
 
 | Flag | Meaning |
 | --- | --- |
+| `--model KEY` | Which model to use — see `nimflux models`. Default `klein3` (NVIDIA FLUX.3). |
 | `--aspect 16:9` | Any `w:h` or a number like `1.85`. The frame is chosen for you. |
 | `--size 1024x1024` | An exact frame; validated against the endpoint limits before sending. |
 | `--preset draft\|good\|best` | `8/4.5`, `24/5.0`, `32/5.0`. |
@@ -103,6 +122,38 @@ nimflux serve            # http://127.0.0.1:8010
 | `--json` | Machine-readable result. |
 
 `nimflux sizes` prints every aspect with the frame this tool chooses for it. `nimflux fetch-model` downloads the 67 MB Real-ESRGAN weights once.
+
+## Pick a model — and see what it has left today
+
+Everything above applies to every model: the quality presets, the frame logic, the Full HD finish. Only the render changes.
+
+```bash
+nimflux models
+```
+
+```
+model          provider    name                       cost/img left today  note
+klein3         nvidia      FLUX.3 klein                   1.00     10000  best quality, any frame up to 1.06 MP
+cf-schnell     cloudflare  FLUX.1 schnell                57.60       172  fast, 1024x1024 fixed, cheapest per image
+cf-klein-4b    cloudflare  FLUX.2 klein 4B              125.68        79  Apache-2.0, commercial use, 1024x1024
+cf-klein-9b    cloudflare  FLUX.2 klein 9B             1363.64         6  sharpest Cloudflare model, ~7 images a day on free neurons
+cf-flux-2-dev  cloudflare  FLUX.2 dev                  6300.00         1  high fidelity but very expensive in neurons
+cf-phoenix     cloudflare  Leonardo Phoenix            2160.00         4  stylised, returns the image directly
+cf-lucid       cloudflare  Leonardo Lucid Origin       2592.00         3  clean product and concept art
+```
+
+**"left today" is arithmetic, not a web call.** Neither provider exposes a "how many do I have left" endpoint, so the tool keeps a small ledger of what it has spent (`~/.cache/nimflux/usage.json`, pruned to 30 days) and divides the day's budget by the price of the model you picked. Both budgets are 10,000/day and both reset at 00:00 UTC. It is exact for images made through nimflux; anything you generated in the Cloudflare dashboard is invisible to it, so treat it as a good estimate and read the real number at dash.cloudflare.com when it matters.
+
+**Cost is not quality.** On the free plans the honest ranking of what you get per image is:
+
+| Want | Use | Why |
+| --- | --- | --- |
+| The best image, any shape | `klein3` | FLUX.3 klein, up to 1.06 MP, honours `--aspect`/`--size`, 10,000 free requests a day. |
+| The best image at square 1024 | `cf-klein-9b` | Sharper micro-detail than schnell, but only ~7 a day. |
+| Many drafts, cheaply | `cf-schnell` | ~173 a day. Fast, softer, and the visible cost of "4 steps" shows. |
+| Output you intend to sell | `cf-schnell` or `cf-klein-4b` | Apache-2.0, unlike the NVIDIA trial or klein 9B — see the licence section. |
+
+The Cloudflare models always answer 1024×1024 and ignore `--size`/`--aspect` (the tool says so instead of sending a frame that will be silently dropped). `--fullhd` still works: it renders at 1024², upscales, and crops to 1920×1080.
 
 ## How the Full HD finish works
 
@@ -119,7 +170,7 @@ Be clear about what this is: at ~1.4×, Real-ESRGAN does **not** recover detail 
 ## Notes and limits
 
 - The safety filter is real. Named real military units and gore get `CONTENT_FILTERED`; "armored futuristic soldier" passes. The tool says so instead of crashing.
-- The free tier is 40 requests/min and 10,000/day. A batch of 100 prompts takes a few minutes per hundred and no money.
+- NVIDIA's free tier is 40 requests/min and 10,000/day. Cloudflare's is 10,000 neurons/day, which is ~173 schnell images or ~7 klein 9B images. A batch of 100 prompts takes a few minutes per hundred and no money.
 - `nimflux serve` binds to `127.0.0.1`. Only use `--host 0.0.0.0` on a network you trust — anyone who reaches it spends your daily quota.
 - No local diffusion model, no VRAM needed to render: this works on a laptop with 4 GB of RAM. The upscaler is the only optional GPU part and it degrades to Lanczos without complaint.
 
