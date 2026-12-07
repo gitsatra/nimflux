@@ -20,6 +20,11 @@ from . import models
 
 KEEP_DAYS = 30
 
+# A provider can say "you are done for today" before the sum of nimflux's own
+# spend reaches the budget — the free allocation is per account, not per tool.
+# That is stored on the day as a list of providers, not as fake spend.
+EXHAUSTED = "_exhausted"
+
 
 def ledger_path():
     root = os.environ.get("NIMFLUX_CACHE") or os.path.join(
@@ -68,8 +73,24 @@ def spent_today(key):
     return float(load().get(_today(), {}).get(key, 0.0))
 
 
+def mark_exhausted(provider):
+    """Remember that a provider refused today's work as out of budget."""
+    data = load()
+    day = data.setdefault(_today(), {})
+    have = day.setdefault(EXHAUSTED, [])
+    if provider not in have:
+        have.append(provider)
+    save(data)
+
+
+def exhausted_providers():
+    return list(load().get(_today(), {}).get(EXHAUSTED, []))
+
+
 def remaining(model, width=None, height=None, steps=None):
     """How many more images of this kind fit in today's budget."""
+    if model.provider in exhausted_providers():
+        return 0
     cost = models.image_cost(model, width, height, steps)
     if cost <= 0:
         return 0

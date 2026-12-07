@@ -47,6 +47,35 @@ class CloudflareError(RuntimeError):
     pass
 
 
+class QuotaExhausted(CloudflareError):
+    """The day's 10,000 free neurons are gone; they reset at 00:00 UTC."""
+
+
+EXHAUSTED = (
+    "Cloudflare's 10,000 free neurons for today are used up; they reset at "
+    "00:00 UTC. Use --model klein3 (NVIDIA) until then."
+)
+
+
+def _exhausted(detail):
+    """Tell a spent daily allocation apart from a per-minute rate limit.
+
+    Both answer 429. The allocation one carries error code 4006 and the text
+    "daily free allocation", and retrying it is pointless.
+    """
+    low = (detail or "").lower()
+    if "daily free allocation" in low:
+        return True
+    try:
+        data = json.loads(detail)
+    except ValueError:
+        return False
+    for error in data.get("errors") or []:
+        if str(error.get("code")) == "4006":
+            return True
+    return False
+
+
 def _read(path):
     path = os.path.expanduser(path)
     if os.path.isfile(path):
@@ -143,6 +172,8 @@ def generate(model, prompt, width=1024, height=1024, steps=None,
                     "Cloudflare rejected the token (%s). It needs the "
                     "'Workers AI: Read' permission on this account." % exc.code)
             if exc.code == 429:
+                if _exhausted(detail):
+                    raise QuotaExhausted(EXHAUSTED)
                 last = CloudflareError("rate limited (429); slow down")
             elif exc.code == 400:
                 raise CloudflareError("bad request: " + detail)

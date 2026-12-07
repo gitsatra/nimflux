@@ -62,7 +62,11 @@ def one(prompt, args, index=0):
     if model.provider == "nvidia":
         data = api.generate(prompt, width, height, steps=steps, cfg_scale=cfg, timeout=args.timeout)
     else:
-        data = cloudflare.generate(model, prompt, width, height, steps=steps, timeout=args.timeout)
+        try:
+            data = cloudflare.generate(model, prompt, width, height, steps=steps, timeout=args.timeout)
+        except cloudflare.QuotaExhausted:
+            quota.mark_exhausted("cloudflare")
+            raise
     quota.record(model.key, models.image_cost(model, width, height, steps))
 
     folder = args.dir or DEFAULT_DIR
@@ -239,4 +243,6 @@ def run_models(argv):
     print()
     print("cost is in requests (nvidia) or neurons (cloudflare); both budgets are 10,000/day.")
     print("'left today' counts what nimflux has spent since 00:00 UTC.")
+    for provider in quota.exhausted_providers():
+        print("%s reported its daily free allocation used up; it resets at 00:00 UTC." % provider)
     return 0

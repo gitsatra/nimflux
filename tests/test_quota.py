@@ -66,6 +66,30 @@ def test_old_days_are_pruned_on_write(ledger):
     assert len(data) == 1
 
 
+def test_an_exhausted_provider_reads_as_zero_without_fake_spend(ledger):
+    schnell = models.get("cf-schnell")
+    quota.mark_exhausted("cloudflare")
+    assert quota.remaining(schnell) == 0
+    assert quota.spent_today("cf-schnell") == 0
+    assert quota.exhausted_providers() == ["cloudflare"]
+
+
+def test_exhaustion_is_per_provider_and_per_day(ledger):
+    quota.mark_exhausted("cloudflare")
+    assert quota.remaining(models.get("klein3")) == 10_000
+    # tomorrow starts clean: rewrite the ledger as if the day had turned over
+    data = quota.load()
+    quota.save({day: {} for day in data})  # same day, emptied
+    assert quota.exhausted_providers() == []
+    assert quota.remaining(models.get("cf-schnell")) > 0
+
+
+def test_marking_twice_does_not_duplicate(ledger):
+    quota.mark_exhausted("cloudflare")
+    quota.mark_exhausted("cloudflare")
+    assert quota.exhausted_providers() == ["cloudflare"]
+
+
 def test_summary_has_a_row_per_model(ledger):
     rows = quota.summary()
     assert len(rows) == len(models.MODELS)

@@ -29,6 +29,21 @@ def test_decode_raises_the_api_message():
         cloudflare._decode(body.encode(), "application/json")
 
 
+def test_a_rate_limit_is_not_mistaken_for_an_exhausted_day():
+    per_minute = json.dumps({"success": False, "errors": [{"code": 971, "message": "rate limited"}]})
+    assert not cloudflare._exhausted(per_minute)
+    assert not cloudflare._exhausted("")
+
+
+def test_the_spent_allocation_is_recognised_by_code_or_message():
+    by_code = json.dumps({"errors": [{"code": 4006, "message": "AiError"}]})
+    by_text = json.dumps({"errors": [{"message":
+        "AiError: you have used up your daily free allocation of 10,000 neurons"}]})
+    assert cloudflare._exhausted(by_code)
+    assert cloudflare._exhausted(by_text)
+    assert "00:00 UTC" in cloudflare.EXHAUSTED
+
+
 def test_multipart_has_one_part_per_field_and_a_closing_boundary():
     body, ctype = cloudflare._multipart({"prompt": "a red apple"})
     assert ctype.startswith("multipart/form-data; boundary=")

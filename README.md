@@ -79,6 +79,8 @@ echo ... > ~/.config/nimflux/cloudflare.token
 
 Both credentials are read from the environment first, then from `~/.config/nimflux/`, then from `~/.config/img/`. Nothing is ever written into the project folder.
 
+Setting this up somewhere else, or handing it to an agent to set up? [HANDOFF.md](HANDOFF.md) is the same thing as a checklist with expected output at every step.
+
 ## Usage
 
 ```bash
@@ -143,6 +145,8 @@ cf-lucid       cloudflare  Leonardo Lucid Origin       2592.00         3  clean 
 ```
 
 **"left today" is arithmetic, not a web call.** Neither provider exposes a "how many do I have left" endpoint, so the tool keeps a small ledger of what it has spent (`~/.cache/nimflux/usage.json`, pruned to 30 days) and divides the day's budget by the price of the model you picked. Both budgets are 10,000/day and both reset at 00:00 UTC. It is exact for images made through nimflux; anything you generated in the Cloudflare dashboard is invisible to it, so treat it as a good estimate and read the real number at dash.cloudflare.com when it matters.
+
+If the account's free neurons for the UTC day are already spent — by anything on that account, not only by this tool — Cloudflare answers `429` with `daily free allocation` and nimflux records that, so every `cf-` row reads 0 until 00:00 UTC. `klein3` keeps working meanwhile.
 
 **Cost is not quality.** On the free plans the honest ranking of what you get per image is:
 
